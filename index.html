@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>행동지원 기록지 — 특수교육 ABC 분석</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --teal:#7B9CE0;--teal2:#5A7CC4;--teal-bg:#EEF2FB;--teal-light:#D5E2F8;
+  --purple:#9B87D1;--purple-bg:#F0EDFB;--purple-light:#E4DFFB;
+  --amber:#E8A07A;--amber-bg:#FEF4EE;
+  --red:#E07878;--red-bg:#FFF0F0;
+  --blue:#6BAED6;--blue-bg:#EEF5FB;
+  --border:#E5E8F2;--border-md:#CDD2E6;
+  --bg:#F5F6FC;--card:#ffffff;
+  --text:#2D3250;--text2:#4A5070;--text3:#8890AA;
+  --shadow:0 1px 4px rgba(90,100,160,.08);
+  --r:10px;--sidebar:260px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+.ico{font-style:normal;display:inline-flex;align-items:center;line-height:1}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh}
+#app{display:flex;min-height:100vh}
+#sidebar{width:var(--sidebar);background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:10;overflow-y:auto}
+#main{margin-left:var(--sidebar);flex:1;padding:28px 32px;max-width:calc(100vw - var(--sidebar))}
+.slogo{padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.slogo-icon{width:36px;height:36px;background:var(--teal);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;margin-bottom:10px}
+.slogo h1{font-size:14px;font-weight:700;line-height:1.3}
+.slogo p{font-size:11px;color:var(--text3);margin-top:2px}
+.ssec{padding:12px 10px 0}
+.ssec-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;padding:0 4px;margin-bottom:5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text2);transition:background .1s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg)}
+.nav-item.active{background:var(--teal-bg);color:var(--teal);font-weight:600}
+.nav-item i{font-size:17px;flex-shrink:0}
+.stu-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:13px;transition:background .1s;margin-bottom:1px}
+.stu-item:hover{background:var(--bg)}
+.stu-item.active{background:var(--teal-bg);color:var(--teal)}
+.stu-av{width:30px;height:30px;border-radius:50%;background:var(--teal-light);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.stu-info{flex:1;min-width:0}
+.stu-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stu-meta{font-size:11px;color:var(--text3)}
+.sbot{margin-top:auto;padding:12px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);text-align:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border-md);background:#fff;color:var(--text2);transition:all .15s;white-space:nowrap;font-family:inherit}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.primary:hover{background:var(--teal2)}
+.btn.purple{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn.purple:hover{background:#7B6EC4}
+.btn.danger{background:var(--red-bg);color:var(--red);border-color:#F8CCCC}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow)}
+.card-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+.stat-lbl{font-size:11px;color:var(--text3);font-weight:500;margin-bottom:5px}
+.stat-val{font-size:26px;font-weight:800;line-height:1}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;flex-shrink:0}
+.badge.teal{background:var(--teal-bg);color:var(--teal);border:1px solid #C5D8F5}
+.badge.blue{background:var(--blue-bg);color:var(--blue)}
+.badge.purple{background:var(--purple-bg);color:var(--purple)}
+.badge.amber{background:var(--amber-bg);color:var(--amber)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.gray{background:#EEEEF6;color:var(--text2)}
+.badge.low{background:#EEF2FB;color:#5A7CC4}
+.badge.mid{background:#FEE8D4;color:#C4703A}
+.badge.high{background:#FCE4E4;color:#C04848}
+.form-group{margin-bottom:13px}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--text3);margin-bottom:5px}
+.form-label .req{color:var(--red)}
+.form-input,.form-select,.form-textarea{width:100%;padding:8px 12px;border:1px solid var(--border-md);border-radius:8px;font-size:13px;color:var(--text);background:#fff;font-family:inherit;outline:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.1)}
+.form-textarea{resize:vertical;line-height:1.65}
+.form-row{display:grid;gap:12px}
+.form-row.c2{grid-template-columns:1fr 1fr}
+.form-row.c3{grid-template-columns:1fr 1fr 1fr}
+.form-err{color:var(--red);font-size:12px;margin-top:5px}
+.abc-block{background:#F5F6FC;border:1px solid #C5D8F5;border-radius:10px;padding:16px 18px}
+.abc-block-title{font-size:11px;font-weight:700;color:#3A6EB5;margin-bottom:12px;letter-spacing:.3px}
+.rec-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.rec-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.rec-badges{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1}
+.abc-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}
+.abc-row:last-child{margin-bottom:0}
+.abc-lbl{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;flex-shrink:0;margin-top:3px;white-space:nowrap}
+.abc-text{font-size:13px;line-height:1.65}
+.ana-card{background:var(--card);border:2px solid var(--purple);border-radius:12px;padding:20px 22px;margin-bottom:20px}
+.ana-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.func-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.func-badge{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.reasoning{background:#F8F8FC;border-radius:8px;padding:10px 14px;font-size:13px;color:var(--text3);line-height:1.75;margin-bottom:16px}
+.ana-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ana-sec{background:#F8F8FC;border-radius:8px;padding:12px 14px}
+.ana-sec-title{font-size:12px;font-weight:700;margin-bottom:8px}
+.ana-list{list-style:none;display:grid;gap:5px}
+.ana-list li{display:flex;gap:7px;font-size:12px;line-height:1.65}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px}
+.chart-title{font-size:13px;font-weight:700;margin-bottom:14px;color:var(--text2)}
+.chart-box{position:relative;height:200px}
+.note-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.note-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.note-author{font-size:12px;font-weight:600;color:var(--teal)}
+.note-date{font-size:11px;color:var(--text3)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{background:var(--card);border-radius:14px;padding:24px 26px;width:580px;max-width:92vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.15);transform:translateY(8px);transition:transform .2s}
+.modal-overlay.open .modal-box{transform:translateY(0)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--text3);padding:4px;border-radius:4px;font-size:20px;line-height:1;display:flex}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px}
+.page-title{font-size:20px;font-weight:800}
+.page-sub{font-size:13px;color:var(--text3);margin-top:3px}
+.page-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:2px;background:#EEEEF6;border-radius:8px;padding:3px;margin-bottom:18px}
+.tab{padding:6px 14px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text3);transition:all .15s;white-space:nowrap}
+.tab.active{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3);border:1px dashed var(--border-md);border-radius:var(--r)}
+.empty i{font-size:44px;display:block;margin-bottom:12px}
+.empty p{line-height:1.8;font-size:13px}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:flex;align-items:flex-start;gap:8px}
+.alert.info{background:var(--blue-bg);color:var(--blue);border:1px solid #BCD8F5}
+.alert.warning{background:var(--amber-bg);color:var(--amber);border:1px solid #FAD4B0}
+.alert.success{background:var(--teal-bg);color:var(--teal);border:1px solid #C5D8F5}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex-shrink:0}
+.teacher-tag{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:20px;background:#FEE8D4;color:#C4703A;font-size:11px;font-weight:500}
+.settings-row{padding:16px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.settings-row:last-child{border:0}
+.settings-lbl{font-size:14px;font-weight:600}
+.settings-desc{font-size:12px;color:var(--text3);margin-top:2px}
+.fb{display:flex}
+.fbet{display:flex;justify-content:space-between;align-items:center}
+.g8{gap:8px}
+.g12{gap:12px}
+.mt16{margin-top:16px}
+.mb16{margin-bottom:16px}
+.outcome-good{color:#3A6EB5}
+.outcome-bad{color:var(--red)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideUp{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="sidebar">
+  <div class="slogo">
+    <div class="slogo-icon"><span class="ico">🩺</span></div>
+    <h1>행동지원 기록지</h1>
+    <p>ABC 기록 · 기능평가 · PBS 분석</p>
+  </div>
+  <div class="ssec">
+    <div class="ssec-title">메뉴</div>
+    <div class="nav-item active" data-view="dashboard" onclick="navigate('dashboard')"><span class="ico">🏠</span> 대시보드</div>
+    <div class="nav-item" data-view="settings" onclick="navigate('settings')"><span class="ico">⚙️</span> 설정 / API 키</div>
+  </div>
+  <div class="ssec" style="flex:1;overflow-y:auto;padding-bottom:12px">
+    <div class="fbet" style="padding:0 4px 6px">
+      <div class="ssec-title" style="margin:0">학생 목록</div>
+      <button class="btn sm" onclick="openAddStudent()" style="padding:3px 8px;font-size:11px"><span class="ico">+</span> 추가</button>
+    </div>
+    <div id="stu-list"></div>
+  </div>
+  <div class="sbot">특수교육 행동지원 시스템 v2.0</div>
+</aside>
+<main id="main">
+  <div id="vd"></div>
+  <div id="vs" style="display:none"></div>
+  <div id="vset" style="display:none"></div>
+</main>
+</div>
+<div class="modal-overlay" id="moverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box"><div id="mcontent"></div></div>
+</div>
+
+<script>
+// ===== STATE =====
+const S = {students:[],records:[],notes:[],trackings:[],apiKey:'',analyses:{},view:'dashboard',sid:null,tab:'records'};
+const LEVELS=['초등학교','중학교','고등학교','전공과'];
+const PLACES=['교실','복도','급식실','운동장','체육관','화장실','실습실','가정','지역사회','기타'];
+const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const today=()=>new Date().toISOString().split('T')[0];
+const nowT=()=>new Date().toTimeString().slice(0,5);
+const srecs=sid=>S.records.filter(r=>r.sid===sid).sort((a,b)=>b.ts-a.ts);
+function intBadge(v){const c=v==='낮음'?'low':v==='중간'?'mid':'high';return `<span class="badge ${c}">강도: ${esc(v)}</span>`}
+function fs(fn){const m={'관심 획득':{bg:'#EEF5FB',c:'#3D7BB5',bc:'#BCD8F5',em:'👁'},'선호 물건·활동 획득':{bg:'#FEF4EE',c:'#C4703A',bc:'#FAD4B0',em:'🎁'},'회피하기':{bg:'#FFF0F0',c:'#C06060',bc:'#FED7AA',em:'🚪'},'감각 추구':{bg:'#F0EDFB',c:'#6B5EB0',bc:'#D4CCF8',em:'✨'}};const k=Object.keys(m).find(k=>(fn||'').includes(k.split('·')[0])||fn===k);return m[k]||m['관심 획득']}
+
+// ===== STORAGE =====
+function save(){try{localStorage.setItem('sped_v2',JSON.stringify({students:S.students,records:S.records,notes:S.notes,trackings:S.trackings,apiKey:S.apiKey,analyses:S.analyses}))}catch(e){}}
+function load(){try{const d=localStorage.getItem('sped_v2');if(d){const p=JSON.parse(d);S.students=p.students||[];S.records=p.records||[];S.notes=p.notes||[];S.trackings=p.trackings||[];S.apiKey=p.apiKey||'';S.analyses=p.analyses||{}}}catch(e){}}
+function topSetting(recs){if(!recs.length)return'-';const c=recs.reduce((a,r)=>{a[r.setting]=(a[r.setting]||0)+1;return a},{});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}
+
+// ===== ROUTER =====
+function navigate(view,sid){
+  S.view=view;if(sid)S.sid=sid;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===view&&!sid));
+  document.querySelectorAll('.stu-item').forEach(el=>el.classList.toggle('active',el.dataset.sid===S.sid));
+  document.querySelectorAll('#main>div').forEach(d=>d.style.display='none');
+  if(view==='dashboard'){renderDash();document.getElementById('vd').style.display=''}
+  else if(view==='student'){renderStu();document.getElementById('vs').style.display=''}
+  else if(view==='settings'){renderSet();document.getElementById('vset').style.display=''}
+}
+
+// ===== SIDEBAR =====
+function renderSidebar(){
+  const sl=document.getElementById('stu-list');
+  if(!S.students.length){sl.innerHTML='<div style="padding:12px 4px;font-size:12px;color:var(--text3);text-align:center">학생을 추가해주세요</div>';return}
+  sl.innerHTML=S.students.map(s=>{
+    const cnt=srecs(s.id).length;
+    return`<div class="stu-item ${S.sid===s.id?'active':''}" data-sid="${s.id}" onclick="navigate('student','${s.id}')">
+      <div class="stu-av">${esc(s.name.charAt(0))}</div>
+      <div class="stu-info"><div class="stu-name">${esc(s.name)}</div><div class="stu-meta">${esc(s.level)} · ${cnt}건</div></div>
+    </div>`}).join('')
+}
+
+// ===== DASHBOARD =====
+function renderDash(){
+  const tw=S.records.filter(r=>{const d=new Date(r.date),n=new Date();return(n-d)/86400000<=7}).length;
+  const recent=S.records.sort((a,b)=>b.ts-a.ts).slice(0,6);
+  document.getElementById('vd').innerHTML=`
+<div class="page-head">
+  <div><div class="page-title">대시보드</div><div class="page-sub">학생들의 행동 지원 현황 한눈에 보기</div></div>
+  <button class="btn primary" onclick="openAddStudent()"><span class="ico">👤+</span> 학생 추가</button>
+</div>
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-lbl">등록 학생</div><div class="stat-val" style="color:var(--teal)">${S.students.length}</div><div class="stat-sub">명</div></div>
+  <div class="stat-card"><div class="stat-lbl">총 ABC 기록</div><div class="stat-val">${S.records.length}</div><div class="stat-sub">건</div></div>
+  <div class="stat-card"><div class="stat-lbl">이번 주 기록</div><div class="stat-val" style="color:var(--amber)">${tw}</div><div class="stat-sub">건</div></div>
+  <div class="stat-card"><div class="stat-lbl">AI 분석 완료</div><div class="stat-val" style="color:var(--purple)">${Object.keys(S.analyses).length}</div><div class="stat-sub">명</div></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="card">
+    <div class="card-title"><span class="ico">👥</span> 학생 목록</div>
+    ${!S.students.length?`<div class="empty" style="padding:1.5rem"><span class="ico">👤+</span><p>학생을 추가해주세요</p></div>`:
+    S.students.map(s=>{
+      const sr2=srecs(s.id),ana=S.analyses[s.id],f=ana?fs(ana.primary_function):null;
+      return`<div onclick="navigate('student','${s.id}')" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer">
+        <div class="stu-av" style="width:38px;height:38px;font-size:16px">${esc(s.name.charAt(0))}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div style="font-size:11px;color:var(--text3)">${esc(s.level)}${s.grade?' · '+esc(s.grade):''} · 기록 ${sr2.length}건</div></div>
+        ${f?`<span class="badge" style="background:${f.bg};color:${f.c};border:1px solid ${f.bc}">${esc(ana.primary_function)}</span>`:''}
+      </div>`}).join('')}
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="ico">🕓</span> 최근 기록</div>
+    ${!recent.length?`<div class="empty" style="padding:1.5rem"><span class="ico">📋</span><p>기록이 없습니다</p></div>`:
+    recent.map(r=>{const s=S.students.find(x=>x.id===r.sid);return`
+      <div onclick="navigate('student','${r.sid}')" style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;align-items:flex-start">
+        <div class="stu-av" style="width:30px;height:30px;font-size:12px">${s?esc(s.name.charAt(0)):'?'}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600">${s?esc(s.name):'?'} <span style="color:var(--text3);font-weight:400">${r.date} ${r.time}</span></div>
+          <div style="font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.behavior)}</div>
+        </div>
+        ${intBadge(r.intensity)}
+      </div>`}).join('')}
+  </div>
+</div>
+${!S.apiKey?`<div class="alert warning" style="margin-top:16px"><span class="ico">🔑</span><div>AI 기능 분석을 사용하려면 Anthropic API 키가 필요합니다. <a href="#" onclick="navigate('settings')" style="color:var(--amber);font-weight:600">설정에서 입력 →</a></div></div>`:''}`;
+}
+
+// ===== STUDENT VIEW =====
+function renderStu(){
+  const s=S.students.find(x=>x.id===S.sid);if(!s){navigate('dashboard');return}
+  const sr2=srecs(s.id);
+  const thisMonth=sr2.filter(r=>{const d=new Date(r.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}).length;
+  document.getElementById('vs').innerHTML=`
+<div class="page-head">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="stu-av" style="width:52px;height:52px;font-size:22px;flex-shrink:0">${esc(s.name.charAt(0))}</div>
+    <div>
+      <div class="page-title" style="font-size:18px">${esc(s.name)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+        <span class="badge teal">${esc(s.level)}</span>
+        ${s.grade?`<span class="badge gray">${esc(s.grade)}</span>`:''}
+        ${s.disability?`<span class="badge purple">${esc(s.disability)}</span>`:''}
+        ${s.age?`<span class="badge gray">${esc(s.age)}세</span>`:''}
+      </div>
+    </div>
+  </div>
+  <div class="page-acts">
+    <button class="btn" onclick="openEditStudent('${s.id}')"><span class="ico">✏️</span> 정보 수정</button>
+    <button class="btn" onclick="generatePDF('${s.id}')"><span class="ico">🖨️</span> 리포트 출력</button>
+    <button class="btn primary" onclick="openAddRecord('${s.id}')"><span class="ico">+</span> 기록 추가</button>
+    <button class="btn purple" id="ai-btn" onclick="doAnalysis('${s.id}')" ${!sr2.length?'disabled':''}>
+      <span class="ico">🧠</span> AI 분석
+    </button>
+  </div>
+</div>
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-lbl">총 기록</div><div class="stat-val" style="color:var(--teal)">${sr2.length}</div><div class="stat-sub">건</div></div>
+  <div class="stat-card"><div class="stat-lbl">고강도 행동</div><div class="stat-val" style="color:var(--red)">${sr2.filter(r=>r.intensity==='높음').length}</div><div class="stat-sub">건</div></div>
+  <div class="stat-card"><div class="stat-lbl">이번 달</div><div class="stat-val">${thisMonth}</div><div class="stat-sub">건</div></div>
+  <div class="stat-card"><div class="stat-lbl">주요 장소</div><div class="stat-val" style="font-size:15px;margin-top:4px">${topSetting(sr2)}</div></div>
+</div>
+<div class="tabs" id="stu-tabs">
+  ${[['records',`기록 (${sr2.length})`],['analysis','AI 분석'],['charts','행동 패턴'],['notes','협력 노트'],['tracking','중재 추적']].map(([k,l])=>`<div class="tab ${S.tab===k?'active':''}" onclick="switchTab('${k}')">${l}</div>`).join('')}
+</div>
+<div id="tab-con"></div>`;
+  renderTab();
+}
+
+function switchTab(t){
+  S.tab=t;
+  document.querySelectorAll('#stu-tabs .tab').forEach((el,i)=>{
+    const keys=['records','analysis','charts','notes','tracking'];
+    el.classList.toggle('active',keys[i]===t)
+  });
+  renderTab();
+}
+
+function renderTab(){
+  const con=document.getElementById('tab-con');if(!con)return;
+  const s=S.students.find(x=>x.id===S.sid);if(!s)return;
+  const sr2=srecs(s.id),ana=S.analyses[s.id];
+  if(S.tab==='records')renderRecTab(con,s,sr2);
+  else if(S.tab==='analysis')renderAnaTab(con,s,ana);
+  else if(S.tab==='charts')renderChartTab(con,s,sr2);
+  else if(S.tab==='notes')renderNotesTab(con,s);
+  else if(S.tab==='tracking')renderTrackTab(con,s);
+}
+
+function renderRecTab(con,s,sr2){
+  con.innerHTML=`
+<div class="fbet mb16">
+  <div style="font-size:14px;font-weight:600">ABC 관찰 기록 <span style="color:var(--text3);font-weight:400">(${sr2.length}건)</span></div>
+  <button class="btn primary sm" onclick="openAddRecord('${s.id}')"><span class="ico">+</span> 기록 추가</button>
+</div>
+${!sr2.length?`<div class="empty"><span class="ico">📋</span><p>아직 기록이 없습니다.<br>기록 추가 버튼으로 ABC 데이터를 입력해보세요.</p></div>`:
+sr2.map(r=>`
+<div class="rec-item">
+  <div class="rec-head">
+    <div class="rec-badges">
+      <span style="font-size:12px;font-weight:600">${r.date} ${r.time}</span>
+      <span class="badge gray">${esc(r.setting)}</span>
+      ${intBadge(r.intensity)}
+      ${r.duration?`<span class="badge gray"><span class="ico">⏱</span> ${esc(r.duration)}</span>`:''}
+      ${r.teacher?`<span class="teacher-tag"><span class="ico">👤</span> ${esc(r.teacher)}</span>`:''}
+    </div>
+    <button class="btn sm danger" onclick="delRec('${r.id}')"><span class="ico">🗑️</span></button>
+  </div>
+  <div class="abc-row"><span class="abc-lbl" style="background:#D4EAF8;color:#3D7BB5">A. 선행사건</span><span class="abc-text">${esc(r.antecedent)}</span></div>
+  <div class="abc-row"><span class="abc-lbl" style="background:#EAE4FB;color:#7060C4">B. 행동</span><span class="abc-text">${esc(r.behavior)}</span></div>
+  <div class="abc-row"><span class="abc-lbl" style="background:#FCE4E4;color:#C04848">C. 후속결과</span><span class="abc-text">${esc(r.consequence)}</span></div>
+  ${r.notes?`<div class="abc-row"><span class="abc-lbl" style="background:#EEEEF6;color:#8890AA">메모</span><span class="abc-text">${esc(r.notes)}</span></div>`:''}
+</div>`).join('')}`;
+}
+
+function renderAnaTab(con,s,ana){
+  if(!ana){
+    con.innerHTML=`<div class="empty"><span class="ico">🧠</span><p>아직 AI 분석이 진행되지 않았습니다.<br>${!S.apiKey?'<span style="color:var(--red)">먼저 설정에서 API 키를 입력해주세요.</span>':'상단의 "AI 분석" 버튼을 클릭해주세요.'}</p></div>
+    <div style="text-align:center;margin-top:16px"><button class="btn purple" onclick="doAnalysis('${s.id}')" ${!srecs(s.id).length||!S.apiKey?'disabled':''}><span class="ico">🧠</span> AI 분석 시작</button></div>`;return;
+  }
+  const p=fs(ana.primary_function),sf2=ana.secondary_function?fs(ana.secondary_function):null;
+  const cc={높음:['#EEF2FB','#5A7CC4'],중간:['#FEE8D4','#C4703A'],낮음:['#FCE4E4','#C04848']}[ana.confidence]||['#FEE8D4','#C4703A'];
+  con.innerHTML=`
+<div style="text-align:right;margin-bottom:12px"><button class="btn sm purple" onclick="doAnalysis('${s.id}')"><span class="ico">🔄</span> 재분석</button></div>
+<div class="ana-card">
+  <div class="ana-head">
+    <span class="ico">🧠</span>
+    <span style="font-size:15px;font-weight:700;color:var(--purple)">AI 기능평가 분석 결과</span>
+    <span class="badge" style="background:${cc[0]};color:${cc[1]};margin-left:auto">신뢰도: ${esc(ana.confidence)}</span>
+  </div>
+  <div class="func-badges">
+    <div class="func-badge" style="background:${p.bg};color:${p.c};border:1px solid ${p.bc}">${p.em} 주 기능: ${esc(ana.primary_function)}</div>
+    ${sf2?`<div class="func-badge" style="background:${sf2.bg};color:${sf2.c};border:1px solid ${sf2.bc}">${sf2.em} 부가 기능: ${esc(ana.secondary_function)}</div>`:''}
+  </div>
+  <div class="reasoning">${esc(ana.function_reasoning)}</div>
+  <div class="ana-grid">
+    <div class="ana-sec"><div class="ana-sec-title" style="color:var(--teal)">긍정적 행동지원(PBS) 전략</div><ul class="ana-list">${(ana.pbs_strategies||[]).map(i=>`<li><span style="color:var(--teal)">·</span>${esc(i)}</li>`).join('')}</ul></div>
+    <div class="ana-sec"><div class="ana-sec-title" style="color:var(--blue)">교사 중재 방안</div><ul class="ana-list">${(ana.teacher_interventions||[]).map(i=>`<li><span style="color:var(--blue)">·</span>${esc(i)}</li>`).join('')}</ul></div>
+    <div class="ana-sec"><div class="ana-sec-title" style="color:var(--amber)">환경 수정 제안</div><ul class="ana-list">${(ana.environmental_modifications||[]).map(i=>`<li><span style="color:var(--amber)">·</span>${esc(i)}</li>`).join('')}</ul></div>
+    <div class="ana-sec"><div class="ana-sec-title" style="color:var(--purple)">대체행동 교수</div><ul class="ana-list">${(ana.replacement_behaviors||[]).map(i=>`<li><span style="color:var(--purple)">·</span>${esc(i)}</li>`).join('')}</ul></div>
+  </div>
+</div>`;
+}
+
+function renderChartTab(con,s,sr2){
+  if(!sr2.length){con.innerHTML=`<div class="empty"><span class="ico">📊</span><p>차트를 표시하려면 기록이 필요합니다.</p></div>`;return}
+  con.innerHTML=`<div class="chart-grid">
+    <div class="chart-card"><div class="chart-title"><span class="ico">📍</span>장소별 행동 발생 빈도</div><div class="chart-box"><canvas id="cs"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title"><span class="ico">⏱</span>시간대별 행동 분포</div><div class="chart-box"><canvas id="ct"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title"><span class="ico">🔥</span>강도별 분포</div><div class="chart-box"><canvas id="ci"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title"><span class="ico">📈</span>주간 행동 빈도 추이</div><div class="chart-box"><canvas id="ctr"></canvas></div></div>
+  </div>`;
+
+  const sc=sr2.reduce((a,r)=>{a[r.setting]=(a[r.setting]||0)+1;return a},{});
+  new Chart(document.getElementById('cs'),{type:'bar',data:{labels:Object.keys(sc),datasets:[{data:Object.values(sc),backgroundColor:'#7B9CE0',borderRadius:5}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}},responsive:true,maintainAspectRatio:false}});
+
+  const tb={'오전(~12시)':0,'점심(12~14시)':0,'오후(14~17시)':0,'저녁(17시~)':0};
+  sr2.forEach(r=>{const h=parseInt(r.time?.split(':')[0]||12);if(h<12)tb['오전(~12시)']++;else if(h<14)tb['점심(12~14시)']++;else if(h<17)tb['오후(14~17시)']++;else tb['저녁(17시~)']++});
+  new Chart(document.getElementById('ct'),{type:'doughnut',data:{labels:Object.keys(tb),datasets:[{data:Object.values(tb),backgroundColor:['#7B9CE0','#6BAED6','#E8A07A','#9B87D1'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}},responsive:true,maintainAspectRatio:false}});
+
+  const ic2={낮음:sr2.filter(r=>r.intensity==='낮음').length,중간:sr2.filter(r=>r.intensity==='중간').length,높음:sr2.filter(r=>r.intensity==='높음').length};
+  new Chart(document.getElementById('ci'),{type:'bar',data:{labels:['낮음','중간','높음'],datasets:[{data:[ic2.낮음,ic2.중간,ic2.높음],backgroundColor:['#5A8ED6','#E8A07A','#E07878'],borderRadius:5}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}},responsive:true,maintainAspectRatio:false}});
+
+  const now=new Date(),wks={};
+  for(let i=7;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i*7);wks[`${d.getMonth()+1}/${d.getDate()}주`]=0}
+  sr2.forEach(r=>{const d=new Date(r.date),diff=Math.floor((now-d)/(7*86400000));if(diff>=0&&diff<8){const ws=new Date(now);ws.setDate(ws.getDate()-diff*7);const k=`${ws.getMonth()+1}/${ws.getDate()}주`;if(wks[k]!==undefined)wks[k]++}});
+  new Chart(document.getElementById('ctr'),{type:'line',data:{labels:Object.keys(wks),datasets:[{data:Object.values(wks),borderColor:'#9B87D1',backgroundColor:'rgba(124,58,237,.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#9B87D1',fill:true}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}},responsive:true,maintainAspectRatio:false}});
+}
+
+function renderNotesTab(con,s){
+  const sn=S.notes.filter(n=>n.sid===s.id).sort((a,b)=>b.ts-a.ts);
+  con.innerHTML=`
+<div class="alert info"><span class="ico">ℹ️</span><div>협력 교사 노트는 여러 담당 교사가 관찰 내용, 협의 사항, 특이사항을 공유하는 공간입니다.</div></div>
+<div class="fbet mb16">
+  <div style="font-size:14px;font-weight:600">협력 노트 <span style="color:var(--text3);font-weight:400">(${sn.length}건)</span></div>
+  <button class="btn primary sm" onclick="openAddNote('${s.id}')"><span class="ico">+</span> 노트 추가</button>
+</div>
+${!sn.length?`<div class="empty"><span class="ico">📝</span><p>아직 작성된 노트가 없습니다.</p></div>`:
+sn.map(n=>`
+<div class="note-item">
+  <div class="note-head">
+    <div class="fb g8 align-center">
+      <span class="note-author"><span class="ico">👤</span> ${esc(n.author)}</span>
+      <span class="badge ${n.type==='협의'?'blue':n.type==='관찰'?'teal':'amber'}">${esc(n.type)}</span>
+    </div>
+    <div class="fb g8" style="align-items:center">
+      <span class="note-date">${esc(n.date)}</span>
+      <button class="btn sm danger" onclick="delNote('${n.id}')"><span class="ico">🗑️</span></button>
+    </div>
+  </div>
+  <div style="font-size:13px;line-height:1.7">${esc(n.content)}</div>
+  ${n.followup?`<div style="margin-top:8px;padding:8px 10px;background:var(--teal-bg);border-radius:6px;font-size:12px;color:var(--teal)"><span class="ico">➡️</span> <strong>후속 조치:</strong> ${esc(n.followup)}</div>`:''}
+</div>`).join('')}`;
+}
+
+function renderTrackTab(con,s){
+  const trs=S.trackings.filter(t=>t.sid===s.id).sort((a,b)=>b.ts-a.ts);
+  con.innerHTML=`
+<div class="alert info" style="margin-bottom:14px"><span class="ico">ℹ️</span><div>중재 적용 후 행동 변화를 추적합니다. 중재 전/후 주간 빈도를 기록하여 효과를 모니터링하세요.</div></div>
+<div class="fbet mb16">
+  <div style="font-size:14px;font-weight:600">중재 추적 기록 <span style="color:var(--text3);font-weight:400">(${trs.length}건)</span></div>
+  <button class="btn primary sm" onclick="openAddTrack('${s.id}')"><span class="ico">+</span> 추적 추가</button>
+</div>
+${!trs.length?`<div class="empty"><span class="ico">📈</span><p>중재 추적 기록이 없습니다.<br>중재를 적용한 후 효과를 기록해보세요.</p></div>`:
+trs.map(t=>{
+  const ch=t.after-t.before,imp=ch<0,pct=t.before>0?Math.round((1-t.after/t.before)*100):0;
+  return`<div class="card" style="margin-bottom:12px">
+    <div class="fbet" style="margin-bottom:12px">
+      <div>
+        <div style="font-weight:700;font-size:14px">${esc(t.intervention)}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">적용일: ${esc(t.start)}${t.end?' ~ '+esc(t.end):' ~ 진행 중'}</div>
+      </div>
+      <div class="fb g8">
+        <span class="badge ${imp?'low':'high'}">${imp?'📉':'📈'} ${Math.abs(ch)}회 ${imp?'감소':'증가'}</span>
+        <button class="btn sm danger" onclick="delTrack('${t.id}')"><span class="ico">🗑️</span></button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div style="background:var(--red-bg);border-radius:8px;padding:10px 12px">
+        <div style="font-size:10px;color:var(--red);font-weight:600;margin-bottom:3px">중재 전 (주간)</div>
+        <div style="font-size:24px;font-weight:800;color:var(--red)">${t.before}회</div>
+      </div>
+      <div style="background:${imp?'var(--teal-bg)':'var(--red-bg)'};border-radius:8px;padding:10px 12px">
+        <div style="font-size:10px;color:${imp?'var(--teal)':'var(--red)'};font-weight:600;margin-bottom:3px">중재 후 (주간)</div>
+        <div style="font-size:24px;font-weight:800;color:${imp?'var(--teal)':'var(--red)'}">${t.after}회</div>
+      </div>
+      <div style="background:#F5F6FC;border-radius:8px;padding:10px 12px">
+        <div style="font-size:10px;color:var(--text3);font-weight:600;margin-bottom:3px">변화율</div>
+        <div style="font-size:24px;font-weight:800;color:${imp?'var(--teal)':'var(--red)'}">${imp?'↓':'↑'}${Math.abs(pct)}%</div>
+      </div>
+    </div>
+    ${t.notes?`<div style="margin-top:10px;font-size:12px;color:var(--text3)">${esc(t.notes)}</div>`:''}
+  </div>`}).join('')}`;
+}
+
+// ===== SETTINGS =====
+function renderSet(){
+  document.getElementById('vset').innerHTML=`
+<div class="page-head">
+  <div><div class="page-title">설정</div><div class="page-sub">API 키 및 데이터 관리</div></div>
+</div>
+<div class="card" style="max-width:600px">
+  <div class="card-title"><span class="ico">🔑</span> Anthropic API 키</div>
+  <div class="alert info" style="margin-bottom:14px"><span class="ico">ℹ️</span>
+    <div>AI 기능 분석에 Anthropic API 키가 필요합니다. <a href="https://console.anthropic.com" target="_blank" style="color:var(--blue);font-weight:600">console.anthropic.com</a>에서 발급받으세요. 키는 이 기기의 브라우저에만 저장됩니다.</div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">API 키</label>
+    <input type="password" class="form-input" id="api-inp" value="${esc(S.apiKey)}" placeholder="sk-ant-..." style="font-family:monospace">
+  </div>
+  <div class="fb g8">
+    <button class="btn primary" onclick="saveKey()"><span class="ico">✓</span> 저장</button>
+    ${S.apiKey?`<span class="badge low"><span class="ico">✅</span> API 키 설정됨</span>`:''}
+  </div>
+</div>
+<div class="card" style="max-width:600px;margin-top:16px">
+  <div class="card-title"><span class="ico">🗄️</span> 데이터 관리</div>
+  <div class="settings-row">
+    <div><div class="settings-lbl">데이터 내보내기</div><div class="settings-desc">모든 데이터를 JSON 파일로 저장합니다</div></div>
+    <button class="btn" onclick="exportData()"><span class="ico">⬇️</span> 내보내기</button>
+  </div>
+  <div class="settings-row">
+    <div><div class="settings-lbl">데이터 가져오기</div><div class="settings-desc">JSON 파일에서 데이터를 불러옵니다</div></div>
+    <button class="btn" onclick="document.getElementById('imp-f').click()"><span class="ico">⬆️</span> 가져오기</button>
+    <input type="file" id="imp-f" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+  <div class="settings-row">
+    <div><div class="settings-lbl" style="color:var(--red)">전체 데이터 삭제</div><div class="settings-desc">모든 학생, 기록, 분석 결과가 삭제됩니다</div></div>
+    <button class="btn danger" onclick="clearAll()"><span class="ico">🗑️</span> 전체 삭제</button>
+  </div>
+</div>`;
+}
+function saveKey(){S.apiKey=document.getElementById('api-inp').value.trim();save();renderSet();toast('API 키가 저장되었습니다','success')}
+function exportData(){const b=new Blob([JSON.stringify({students:S.students,records:S.records,notes:S.notes,trackings:S.trackings,analyses:S.analyses},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`행동지원기록_${today()}.json`;a.click()}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(confirm('가져오면 기존 데이터가 대체됩니다. 계속하시겠습니까?')){Object.assign(S,{students:d.students||[],records:d.records||[],notes:d.notes||[],trackings:d.trackings||[],analyses:d.analyses||{}});save();renderSidebar();navigate('dashboard');toast('데이터를 불러왔습니다','success')}}catch{toast('올바른 JSON 파일이 아닙니다','error')}};r.readAsText(f)}
+function clearAll(){if(confirm('정말 모든 데이터를 삭제하시겠습니까?')){Object.assign(S,{students:[],records:[],notes:[],trackings:[],analyses:{}});save();renderSidebar();navigate('dashboard');toast('삭제되었습니다')}}
+
+// ===== MODAL =====
+function openModal(html){document.getElementById('mcontent').innerHTML=html;document.getElementById('moverlay').classList.add('open')}
+function closeModal(){document.getElementById('moverlay').classList.remove('open')}
+
+// ===== STUDENT CRUD =====
+function openAddStudent(){openModal(`
+<div class="modal-head"><div class="modal-title">학생 추가</div><button class="modal-close" onclick="closeModal()"><span class="ico">✕</span></button></div>
+<div class="form-group"><label class="form-label">이름 <span class="req">*</span></label><input class="form-input" id="fn" placeholder="학생 이름"></div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">학교급</label><select class="form-select" id="fl">${LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div>
+  <div class="form-group"><label class="form-label">학년</label><input class="form-input" id="fg" placeholder="예: 2학년"></div>
+</div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">나이</label><input class="form-input" id="fa" type="number" placeholder="예: 19"></div>
+  <div class="form-group"><label class="form-label">장애 유형</label><input class="form-input" id="fd" placeholder="예: 자폐성, 지적"></div>
+</div>
+<div class="form-group"><label class="form-label">특이사항/메모</label><textarea class="form-textarea" id="fm" rows="2" placeholder="건강, 약물, 주의사항 등"></textarea></div>
+<div id="ferr" class="form-err"></div>
+<div class="fb g8" style="justify-content:flex-end;margin-top:20px"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="subAddStu()">저장</button></div>
+`)}
+function subAddStu(){const n=document.getElementById('fn').value.trim();if(!n){document.getElementById('ferr').textContent='이름을 입력해주세요.';return}const s={id:genId(),name:n,level:document.getElementById('fl').value,grade:document.getElementById('fg').value.trim(),age:document.getElementById('fa').value.trim(),disability:document.getElementById('fd').value.trim(),memo:document.getElementById('fm').value.trim(),ts:Date.now()};S.students.push(s);save();closeModal();renderSidebar();navigate('student',s.id);toast(`${n} 학생이 추가되었습니다`,'success')}
+
+function openEditStudent(sid){
+  const s=S.students.find(x=>x.id===sid);if(!s)return;
+  openModal(`
+<div class="modal-head"><div class="modal-title">${esc(s.name)} 정보 수정</div><button class="modal-close" onclick="closeModal()"><span class="ico">✕</span></button></div>
+<div class="form-group"><label class="form-label">이름 <span class="req">*</span></label><input class="form-input" id="fn" value="${esc(s.name)}"></div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">학교급</label><select class="form-select" id="fl">${LEVELS.map(l=>`<option ${l===s.level?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="form-group"><label class="form-label">학년</label><input class="form-input" id="fg" value="${esc(s.grade||'')}"></div>
+</div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">나이</label><input class="form-input" id="fa" type="number" value="${esc(s.age||'')}"></div>
+  <div class="form-group"><label class="form-label">장애 유형</label><input class="form-input" id="fd" value="${esc(s.disability||'')}"></div>
+</div>
+<div class="form-group"><label class="form-label">특이사항/메모</label><textarea class="form-textarea" id="fm" rows="2">${esc(s.memo||'')}</textarea></div>
+<div style="display:flex;justify-content:space-between;margin-top:20px">
+  <button class="btn danger" onclick="delStu('${sid}')"><span class="ico">🗑️</span> 학생 삭제</button>
+  <div class="fb g8"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="subEditStu('${sid}')">저장</button></div>
+</div>
+`)}
+function subEditStu(sid){const s=S.students.find(x=>x.id===sid);if(!s)return;const n=document.getElementById('fn').value.trim();if(!n)return;s.name=n;s.level=document.getElementById('fl').value;s.grade=document.getElementById('fg').value.trim();s.age=document.getElementById('fa').value.trim();s.disability=document.getElementById('fd').value.trim();s.memo=document.getElementById('fm').value.trim();save();closeModal();renderSidebar();navigate('student',sid);toast('수정되었습니다','success')}
+function delStu(sid){const s=S.students.find(x=>x.id===sid);if(!s||!confirm(`${s.name} 학생과 모든 기록을 삭제하시겠습니까?`))return;S.students=S.students.filter(x=>x.id!==sid);S.records=S.records.filter(r=>r.sid!==sid);S.notes=S.notes.filter(n=>n.sid!==sid);S.trackings=S.trackings.filter(t=>t.sid!==sid);delete S.analyses[sid];save();closeModal();renderSidebar();navigate('dashboard');toast('삭제되었습니다')}
+
+// ===== RECORD CRUD =====
+function openAddRecord(sid){
+  const s=S.students.find(x=>x.id===sid);
+  openModal(`
+<div class="modal-head"><div class="modal-title">ABC 기록 추가 — ${esc(s?.name)}</div><button class="modal-close" onclick="closeModal()"><span class="ico">✕</span></button></div>
+<div class="form-row c3">
+  <div class="form-group"><label class="form-label">날짜</label><input type="date" class="form-input" id="rd" value="${today()}"></div>
+  <div class="form-group"><label class="form-label">시간</label><input type="time" class="form-input" id="rt" value="${nowT()}"></div>
+  <div class="form-group"><label class="form-label">행동 강도</label><select class="form-select" id="ri"><option>낮음</option><option selected>중간</option><option>높음</option></select></div>
+</div>
+<div class="form-row c3">
+  <div class="form-group"><label class="form-label">장소/환경</label><select class="form-select" id="rs">${PLACES.map(p=>`<option>${p}</option>`).join('')}</select></div>
+  <div class="form-group"><label class="form-label">지속시간</label><input class="form-input" id="rdu" placeholder="예: 약 3분"></div>
+  <div class="form-group"><label class="form-label">기록 교사</label><input class="form-input" id="rte" placeholder="교사명 (선택)"></div>
+</div>
+<div class="abc-block">
+  <div class="abc-block-title">📋 ABC 관찰 기록</div>
+  <div class="form-group"><label class="form-label" style="color:#3D7BB5">A. 선행사건 (Antecedent) <span class="req">*</span></label><textarea class="form-textarea" id="ra" rows="2" placeholder="행동 직전 상황, 자극, 환경 변화를 구체적으로 기록하세요"></textarea></div>
+  <div class="form-group"><label class="form-label" style="color:#3A6EB5">B. 행동 (Behavior) <span class="req">*</span></label><textarea class="form-textarea" id="rb" rows="2" placeholder="관찰된 행동을 측정 가능하게 객관적으로 기록하세요"></textarea></div>
+  <div class="form-group"><label class="form-label" style="color:#C04848">C. 후속결과 (Consequence) <span class="req">*</span></label><textarea class="form-textarea" id="rc" rows="2" placeholder="행동 이후 교사, 또래, 환경의 반응을 기록하세요"></textarea></div>
+  <div class="form-group" style="margin-bottom:0"><label class="form-label">메모</label><input class="form-input" id="rn" placeholder="추가 관찰 사항"></div>
+</div>
+<div id="rerr" class="form-err"></div>
+<div class="fb g8" style="justify-content:flex-end;margin-top:20px"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="subAddRec('${sid}')">저장</button></div>
+`)}
+function subAddRec(sid){
+  const a=document.getElementById('ra').value.trim(),b=document.getElementById('rb').value.trim(),c=document.getElementById('rc').value.trim();
+  if(!a||!b||!c){document.getElementById('rerr').textContent='선행사건, 행동, 후속결과는 필수 항목입니다.';return}
+  const rec={id:genId(),sid,date:document.getElementById('rd').value,time:document.getElementById('rt').value,setting:document.getElementById('rs').value,intensity:document.getElementById('ri').value,duration:document.getElementById('rdu').value.trim(),teacher:document.getElementById('rte').value.trim(),antecedent:a,behavior:b,consequence:c,notes:document.getElementById('rn').value.trim(),ts:Date.now()};
+  S.records.push(rec);save();closeModal();S.tab='records';navigate('student',sid);toast('기록이 추가되었습니다','success')
+}
+function delRec(id){if(!confirm('이 기록을 삭제하시겠습니까?'))return;S.records=S.records.filter(r=>r.id!==id);save();renderTab();toast('삭제되었습니다')}
+
+// ===== NOTE CRUD =====
+function openAddNote(sid){openModal(`
+<div class="modal-head"><div class="modal-title">협력 교사 노트 추가</div><button class="modal-close" onclick="closeModal()"><span class="ico">✕</span></button></div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">작성 교사 <span class="req">*</span></label><input class="form-input" id="na" placeholder="교사명"></div>
+  <div class="form-group"><label class="form-label">유형</label><select class="form-select" id="nt"><option>관찰</option><option>협의</option><option>지원 계획</option><option>가정 연계</option></select></div>
+</div>
+<div class="form-group"><label class="form-label">날짜</label><input type="date" class="form-input" id="nd" value="${today()}"></div>
+<div class="form-group"><label class="form-label">내용 <span class="req">*</span></label><textarea class="form-textarea" id="nc" rows="4" placeholder="관찰 내용, 협의 사항, 특이사항을 자유롭게 작성하세요"></textarea></div>
+<div class="form-group"><label class="form-label">후속 조치 (선택)</label><input class="form-input" id="nf" placeholder="이후 실행할 중재나 조치 계획"></div>
+<div id="nerr" class="form-err"></div>
+<div class="fb g8" style="justify-content:flex-end;margin-top:20px"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="subAddNote('${sid}')">저장</button></div>
+`)}
+function subAddNote(sid){const a=document.getElementById('na').value.trim(),c=document.getElementById('nc').value.trim();if(!a||!c){document.getElementById('nerr').textContent='작성 교사와 내용은 필수입니다.';return}S.notes.push({id:genId(),sid,author:a,type:document.getElementById('nt').value,date:document.getElementById('nd').value,content:c,followup:document.getElementById('nf').value.trim(),ts:Date.now()});save();closeModal();S.tab='notes';navigate('student',sid);toast('노트가 추가되었습니다','success')}
+function delNote(id){if(!confirm('이 노트를 삭제하시겠습니까?'))return;S.notes=S.notes.filter(n=>n.id!==id);save();renderTab();toast('삭제되었습니다')}
+
+// ===== TRACKING CRUD =====
+function openAddTrack(sid){openModal(`
+<div class="modal-head"><div class="modal-title">중재 추적 기록 추가</div><button class="modal-close" onclick="closeModal()"><span class="ico">✕</span></button></div>
+<div class="form-group"><label class="form-label">중재 내용 <span class="req">*</span></label><input class="form-input" id="ti" placeholder="예: 선호 활동 선택권 제공, 과제 수준 조정 등"></div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">중재 시작일 <span class="req">*</span></label><input type="date" class="form-input" id="ts2" value="${today()}"></div>
+  <div class="form-group"><label class="form-label">중재 종료일</label><input type="date" class="form-input" id="te"></div>
+</div>
+<div class="form-row c2">
+  <div class="form-group"><label class="form-label">중재 전 주간 빈도 <span class="req">*</span></label><input type="number" class="form-input" id="tb" placeholder="횟수" min="0"></div>
+  <div class="form-group"><label class="form-label">중재 후 주간 빈도 <span class="req">*</span></label><input type="number" class="form-input" id="ta" placeholder="횟수" min="0"></div>
+</div>
+<div class="form-group"><label class="form-label">메모</label><textarea class="form-textarea" id="tn" rows="2" placeholder="중재 과정의 특이사항"></textarea></div>
+<div id="terr" class="form-err"></div>
+<div class="fb g8" style="justify-content:flex-end;margin-top:20px"><button class="btn" onclick="closeModal()">취소</button><button class="btn primary" onclick="subAddTrack('${sid}')">저장</button></div>
+`)}
+function subAddTrack(sid){const i=document.getElementById('ti').value.trim(),s=document.getElementById('ts2').value,b=parseInt(document.getElementById('tb').value),a=parseInt(document.getElementById('ta').value);if(!i||!s||isNaN(b)||isNaN(a)){document.getElementById('terr').textContent='필수 항목을 모두 입력해주세요.';return}S.trackings.push({id:genId(),sid,intervention:i,start:s,end:document.getElementById('te').value,before:b,after:a,notes:document.getElementById('tn').value.trim(),ts:Date.now()});save();closeModal();S.tab='tracking';navigate('student',sid);toast('추적 기록이 추가되었습니다','success')}
+function delTrack(id){if(!confirm('삭제하시겠습니까?'))return;S.trackings=S.trackings.filter(t=>t.id!==id);save();renderTab();toast('삭제되었습니다')}
+
+// ===== AI ANALYSIS =====
+async function doAnalysis(sid){
+  if(!S.apiKey){toast('API 키를 설정에서 먼저 입력해주세요','error');navigate('settings');return}
+  const sr2=srecs(sid);if(!sr2.length){toast('기록이 없어 분석할 수 없습니다');return}
+  const s=S.students.find(x=>x.id===sid);
+  const btn=document.getElementById('ai-btn');
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span> 분석 중...'}
+  try{
+    const txt=sr2.slice(0,15).map((r,i)=>`[기록 ${i+1}] ${r.date} ${r.time} / 장소:${r.setting} / 강도:${r.intensity}\nA: ${r.antecedent}\nB: ${r.behavior}\nC: ${r.consequence}${r.duration?`\n지속:${r.duration}`:''}`).join('\n\n');
+    const prompt=`당신은 응용행동분석(ABA)과 긍정적행동지원(PBS) 전문가입니다.\n\n학생: ${s.name} / ${s.level}${s.grade?' '+s.grade:''} / 장애: ${s.disability||'미기재'} / ${s.age||'?'}세\n\nABC 기록 (${sr2.length}건 중 최근 ${Math.min(sr2.length,15)}건):\n${txt}\n\n아래 JSON 형식으로만 응답 (마크다운 없이):\n{"primary_function":"관심 획득|선호 물건·활동 획득|회피하기|감각 추구 중 하나","secondary_function":"두 번째 기능 또는 null","confidence":"높음|중간|낮음","function_reasoning":"판단 근거 2~3문장 (구체적 기록 인용)","pbs_strategies":["전략1","전략2","전략3","전략4"],"teacher_interventions":["중재1","중재2","중재3","중재4"],"environmental_modifications":["수정1","수정2","수정3"],"replacement_behaviors":["대체행동1","대체행동2","대체행동3"]}`;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':S.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const text=data.content.map(c=>c.text||'').join('');
+    S.analyses[sid]=JSON.parse(text.replace(/```json|```/g,'').trim());
+    save();S.tab='analysis';navigate('student',sid);toast('AI 분석이 완료되었습니다','success');
+  }catch(e){console.error(e);toast('오류: '+e.message,'error');if(btn){btn.disabled=false;btn.innerHTML='<span class="ico">🧠</span> AI 분석'}}
+}
+
+// ===== PDF PRINT =====
+function generatePDF(sid){
+  const s=S.students.find(x=>x.id===sid);if(!s)return;
+  const sr2=srecs(sid),ana=S.analyses[sid],p=ana?fs(ana.primary_function):null;
+  const sf2=ana?.secondary_function?fs(ana.secondary_function):null;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+.ico{font-style:normal;display:inline-flex;align-items:center;line-height:1}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13px;color:#111;line-height:1.6;padding:16mm 18mm}
+h1{font-size:22px;font-weight:800;margin-bottom:6px}
+h2{font-size:15px;font-weight:700;margin:20px 0 10px;color:#7B9CE0;border-bottom:2px solid #7B9CE0;padding-bottom:5px}
+.meta{font-size:12px;color:#666;margin-bottom:3px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;margin-right:4px}
+.bt{background:#EEF2FB;color:#5A7CC4;border:1px solid #C5D8F5}
+.bp{background:#F0EDFB;color:#6B5EB0}
+.bg{background:#EEEEF6;color:#4A5070}
+.bl{background:#EEF2FB;color:#5A7CC4}
+.bm{background:#FEE8D4;color:#C4703A}
+.bh{background:#FCE4E4;color:#C04848}
+.stat-row{display:flex;gap:10px;margin:14px 0}
+.sc{background:#F5F6FC;border-radius:8px;padding:10px 14px;flex:1;text-align:center}
+.sc .v{font-size:22px;font-weight:800}
+.sc .l{font-size:10px;color:#666;margin-top:2px}
+.rec{border:1px solid #E5E8F2;border-radius:8px;padding:11px 13px;margin-bottom:9px;page-break-inside:avoid}
+.rh{display:flex;gap:7px;align-items:center;margin-bottom:8px;flex-wrap:wrap;font-size:12px}
+.ar{display:flex;gap:7px;margin-bottom:5px;align-items:flex-start}
+.al{font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;flex-shrink:0;margin-top:2px}
+.aa{background:#D4EAF8;color:#3D7BB5}.ab{background:#EAE4FB;color:#7060C4}.ac{background:#FCE4E4;color:#C04848}
+.ana{border:2px solid #9B87D1;border-radius:10px;padding:14px;margin-bottom:16px;page-break-inside:avoid}
+.ag{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.as{background:#F8F8FC;border-radius:6px;padding:10px 12px}
+.as h4{font-size:11px;font-weight:700;margin-bottom:6px}
+.as li{font-size:11px;line-height:1.65;padding:1px 0}
+.as li::before{content:"· ";font-weight:700}
+.as ul{list-style:none;padding:0}
+.fb{font-size:13px;font-weight:700;padding:7px 13px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;margin-right:6px;margin-bottom:6px}
+.foot{margin-top:28px;padding-top:10px;border-top:1px solid #E5E8F2;font-size:11px;color:#999;text-align:right}
+@media print{body{padding:10mm}}
+</style></head><body>
+<h1>행동지원 기록 리포트</h1>
+<div class="meta">출력일: ${new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'})}</div>
+<div style="margin:10px 0 14px">
+  <strong style="font-size:19px">${esc(s.name)}</strong>
+  <span class="badge bt">${esc(s.level)}</span>
+  ${s.grade?`<span class="badge bg">${esc(s.grade)}</span>`:''}
+  ${s.disability?`<span class="badge bp">${esc(s.disability)}</span>`:''}
+  ${s.age?`<span class="badge bg">${esc(s.age)}세</span>`:''}
+</div>
+${s.memo?`<div class="meta">특이사항: ${esc(s.memo)}</div>`:''}
+<div class="stat-row">
+  <div class="sc"><div class="v" style="color:#7B9CE0">${sr2.length}</div><div class="l">총 기록</div></div>
+  <div class="sc"><div class="v" style="color:#E07878">${sr2.filter(r=>r.intensity==='높음').length}</div><div class="l">고강도</div></div>
+  <div class="sc"><div class="v">${sr2.filter(r=>{const d=new Date(r.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}).length}</div><div class="l">이번 달</div></div>
+  <div class="sc"><div class="v" style="font-size:14px">${topSetting(sr2)}</div><div class="l">주요 장소</div></div>
+</div>
+${ana?`<h2>AI 기능평가 분석 결과</h2>
+<div class="ana">
+  <div>
+    <span class="fb" style="background:${p.bg};color:${p.c};border:1px solid ${p.bc}">주 기능: ${esc(ana.primary_function)}</span>
+    ${sf2?`<span class="fb" style="background:${sf2.bg};color:${sf2.c}">부가 기능: ${esc(ana.secondary_function)}</span>`:''}
+    <span class="badge bp">신뢰도: ${esc(ana.confidence)}</span>
+  </div>
+  <p style="font-size:12px;color:#555;line-height:1.75;margin:10px 0;padding:8px 12px;background:#F8F8FC;border-radius:6px">${esc(ana.function_reasoning)}</p>
+  <div class="ag">
+    <div class="as"><h4 style="color:#7B9CE0">긍정적 행동지원(PBS) 전략</h4><ul>${(ana.pbs_strategies||[]).map(i=>`<li style="color:#7B9CE0">${esc(i)}</li>`).join('')}</ul></div>
+    <div class="as"><h4 style="color:#6BAED6">교사 중재 방안</h4><ul>${(ana.teacher_interventions||[]).map(i=>`<li style="color:#6BAED6">${esc(i)}</li>`).join('')}</ul></div>
+    <div class="as"><h4 style="color:#E8A07A">환경 수정 제안</h4><ul>${(ana.environmental_modifications||[]).map(i=>`<li style="color:#E8A07A">${esc(i)}</li>`).join('')}</ul></div>
+    <div class="as"><h4 style="color:#9B87D1">대체행동 교수</h4><ul>${(ana.replacement_behaviors||[]).map(i=>`<li style="color:#9B87D1">${esc(i)}</li>`).join('')}</ul></div>
+  </div>
+</div>`:''}
+<h2>ABC 관찰 기록 (${sr2.length}건)</h2>
+${sr2.map(r=>`<div class="rec">
+  <div class="rh">
+    <strong>${r.date} ${r.time}</strong>
+    <span class="badge bg">${esc(r.setting)}</span>
+    <span class="badge ${r.intensity==='낮음'?'bl':r.intensity==='중간'?'bm':'bh'}">강도: ${esc(r.intensity)}</span>
+    ${r.duration?`<span class="badge bg">${esc(r.duration)}</span>`:''}
+    ${r.teacher?`<span class="badge bg">교사: ${esc(r.teacher)}</span>`:''}
+  </div>
+  <div class="ar"><span class="al aa">A. 선행사건</span><span>${esc(r.antecedent)}</span></div>
+  <div class="ar"><span class="al ab">B. 행동</span><span>${esc(r.behavior)}</span></div>
+  <div class="ar"><span class="al ac">C. 후속결과</span><span>${esc(r.consequence)}</span></div>
+  ${r.notes?`<div style="margin-top:5px;font-size:11px;color:#666">📝 ${esc(r.notes)}</div>`:''}
+</div>`).join('')}
+<div class="foot">행동지원 기록지 · ${esc(s.name)} · ${new Date().toLocaleDateString('ko-KR')}</div>
+</body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
+
+// ===== TOAST =====
+function toast(msg,type='default'){
+  const old=document.getElementById('_toast');if(old)old.remove();
+  const c={success:'#7B9CE0',error:'#E07878',default:'#4A5070'}[type];
+  const t=document.createElement('div');t.id='_toast';
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;background:${c};color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:slideUp .2s ease`;
+  t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);
+}
+
+// ===== INIT =====
+load();renderSidebar();navigate('dashboard');
+</script>
+</body>
+</html>
